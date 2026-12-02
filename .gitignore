@@ -10,3 +10,7 @@ DerivedData/
 .tools/
 .env
 *.token
+.signing/
+*.jks
+*.keystore
+*.p12

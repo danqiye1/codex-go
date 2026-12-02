@@ -4,6 +4,13 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+val signingEnvironment = listOf("ANDROID_KEYSTORE_PATH", "ANDROID_KEYSTORE_PASSWORD", "ANDROID_KEY_ALIAS", "ANDROID_KEY_PASSWORD")
+    .associateWith { providers.environmentVariable(it).orNull }
+val releaseSigningConfigured = signingEnvironment.values.all { !it.isNullOrBlank() }
+check(signingEnvironment.values.all { it == null } || releaseSigningConfigured) {
+    "Release signing requires all four ANDROID_KEYSTORE_PATH, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, and ANDROID_KEY_PASSWORD variables."
+}
+
 android {
     namespace = "dev.codexgo.android"
     compileSdk = 36
@@ -15,9 +22,20 @@ android {
         versionName = "0.1.0"
         manifestPlaceholders["cleartext"] = "false"
     }
+    signingConfigs {
+        if (releaseSigningConfigured) create("distribution") {
+            storeFile = rootProject.file(signingEnvironment.getValue("ANDROID_KEYSTORE_PATH")!!)
+            storePassword = signingEnvironment.getValue("ANDROID_KEYSTORE_PASSWORD")
+            keyAlias = signingEnvironment.getValue("ANDROID_KEY_ALIAS")
+            keyPassword = signingEnvironment.getValue("ANDROID_KEY_PASSWORD")
+        }
+    }
     buildTypes {
         debug { manifestPlaceholders["cleartext"] = "true" }
-        release { isMinifyEnabled = false }
+        release {
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.findByName("distribution")
+        }
     }
     buildFeatures { compose = true }
     compileOptions {

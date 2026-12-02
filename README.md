@@ -2,6 +2,12 @@
 
 A native mobile client for a self-hosted Codex app-server. Kotlin Multiplatform shares the protocol, conversation state, persistence contract, and recovery logic. Android uses Jetpack Compose; iOS uses SwiftUI.
 
+## Install on Android
+
+Download the APK from [GitHub Releases](https://github.com/danqiye1/codex-go/releases), transfer it to your Android phone, and open it to install. The signed release build requires Android 8.0 or later and a `wss://` app-server endpoint with a trusted TLS certificate. Follow your phone's installation prompts for apps downloaded outside Google Play.
+
+If you installed an earlier debug build, uninstall it once before installing the release build because it uses a different signing key. Subsequent releases signed with the same release key can update the app in place. Hosted releases deliver full APK updates; the app does not yet check for new releases automatically.
+
 ## First milestone
 
 - Connect to a host with an authenticated WebSocket.
@@ -37,6 +43,26 @@ Install Android SDK platform 36 and build tools 35.0.0, then open the repository
 ```
 
 Android 8.0 / API 26 or later is required. Debug builds allow cleartext WebSockets only after the development switch is enabled in the app; release builds disable cleartext traffic. Tokens are encrypted with an Android Keystore AES-GCM key, bound to their endpoint, and excluded from backup.
+
+### Signed Android releases
+
+For the first release only, generate a private signing identity:
+
+```sh
+python3 scripts/create-signing-key.py
+```
+
+Back up **both** `.signing/codex-go-release.p12` and `.signing/signing.json` to private storage. Reuse these files for every subsequent release. Neither file is committed or uploaded to GitHub Releases. Losing the key prevents future APKs from updating existing installations.
+
+Build and validate the release APK with JDK 21 and the Android SDK configured:
+
+```sh
+python3 scripts/build-release.py
+```
+
+The helper runs shared tests, release lint, and release assembly. It reads local `.signing/signing.json` or the four `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD` environment variables. Output: `androidApp/build/outputs/apk/release/androidApp-release.apk`.
+
+Before each later release, increase `versionCode` and update `versionName` in `androidApp/build.gradle.kts`. Commit the source and create a matching version tag. Publish only the signed APK and its checksum; never attach signing files. A SHA-256 checksum lets users verify the downloaded APK.
 
 ### iOS
 
